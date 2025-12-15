@@ -1,0 +1,39 @@
+_target_: src.models.dna_module.DNALitModule
+
+optimizer:
+  _target_: torch.optim.AdamW
+  _partial_: true
+  lr: 1e-3
+  weight_decay: 1e-2
+
+# Cosine Anneal with Warmup
+scheduler:
+  target_class: src.models.components.lr_schedulers.WarmupCosineLR
+  warmup_ratio: 0.1
+  eta_min: 1e-6
+  interval: step
+  frequency: 1
+  monitor: null
+  requires_total_steps: true
+
+net:
+  _target_: src.models.components.conv_transformer_net.ConvTransformerNet
+  input_channels: 4
+  conv_channels: 128
+  conv_kernel_size: 7
+  conv_stride: 1
+  conv_padding: 3
+  conv_dropout: 0.1
+  d_model: 256
+  num_layers: 4
+  num_heads: 8
+  ff_mult: 4.0
+  dropout: 0.1
+  attn_dropout: 0.1
+  use_rope: true
+  rope_theta: 10000.0
+  pooling: mean
+  num_classes: 18
+
+# compile model for faster training with pytorch 2.0
+compile: false

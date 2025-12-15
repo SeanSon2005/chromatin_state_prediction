@@ -1,0 +1,9 @@
+_target_: src.data.dna_datamodule.DNADataModule
+data_dir: ${paths.data_dir}
+sequences_file: trainsequences.csv
+labels_file: trainlabels.csv
+train_val_test_split: [0.9, 0.1, 0.0]
+batch_size: 128
+num_workers: 4
+pin_memory: False
+one_hot: True
