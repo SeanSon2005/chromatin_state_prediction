@@ -5,7 +5,7 @@
 
 defaults:
   - override /data: dna
-  - override /model: dna
+  - override /model: dna_LSTM
   - override /callbacks: default
   - override /trainer: default
 
@@ -17,18 +17,14 @@ tags: ["dna", "experiment"]
 seed: 12345
 
 trainer:
-  min_epochs: 10
-  max_epochs: 200
+  min_epochs: 8
+  max_epochs: 8
   gradient_clip_val: 0.5
 
 model:
   optimizer:
     lr: 1e-3
     weight_decay: 1e-2
-  net:
-    dropout: 0.1
-    attn_dropout: 0.1
-  compile: false
 
 data:
   batch_size: 256

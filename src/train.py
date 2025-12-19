@@ -5,6 +5,7 @@ import lightning as L
 import rootutils
 import torch
 from lightning import Callback, LightningDataModule, LightningModule, Trainer
+from torch.serialization import add_safe_globals
 from lightning.pytorch.loggers import Logger
 from omegaconf import DictConfig
 
@@ -37,6 +38,13 @@ from src.utils import (
 )
 
 log = RankedLogger(__name__, rank_zero_only=True)
+
+# Allow loading checkpoints with custom modules when torch.load uses weights_only=True by default.
+# This registers ConvBiLSTMNet as a trusted class for safe deserialization.
+if add_safe_globals is not None:
+    from src.models.components.conv_biLSTM_net import ConvBiLSTMNet
+
+    add_safe_globals([ConvBiLSTMNet])
 
 
 @task_wrapper

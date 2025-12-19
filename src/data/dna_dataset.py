@@ -1,5 +1,5 @@
 from pathlib import Path
-from typing import Callable, List, Optional, Sequence, Tuple
+from typing import Callable, List, Optional, Tuple
 
 import torch
 import torch.nn.functional as F
@@ -10,6 +10,7 @@ class DNA_Dataset(Dataset):
     """PyTorch dataset for loading fixed-length DNA sequences and class labels."""
 
     nucleotide_to_index = {"A": 0, "C": 1, "G": 2, "T": 3}
+    complement = {"A": "T", "C": "G", "G": "C", "T": "A"}
 
     def __init__(
         self,
@@ -17,6 +18,7 @@ class DNA_Dataset(Dataset):
         labels_file: str | Path,
         sequence_length: Optional[int] = 200,
         one_hot: bool = True,
+        include_reverse_complement: bool = True,
         transform: Optional[Callable[[torch.Tensor], torch.Tensor]] = None,
         target_transform: Optional[Callable[[torch.Tensor], torch.Tensor]] = None,
     ) -> None:
@@ -26,6 +28,7 @@ class DNA_Dataset(Dataset):
         :param labels_file: Path to the CSV file containing one label per line.
         :param sequence_length: Expected sequence length; set to None to infer from data.
         :param one_hot: Whether to return one-hot encoded sequences (channels x length).
+        :param include_reverse_complement: Whether to append reverse complements as extra samples.
         :param transform: Optional transform applied to the encoded sequence tensor.
         :param target_transform: Optional transform applied to the label tensor.
         """
@@ -55,6 +58,9 @@ class DNA_Dataset(Dataset):
                 f"All sequences must be of length {self.sequence_length}. "
                 "Check the input files for malformed rows."
             )
+
+        if include_reverse_complement:
+            self._append_reverse_complements()
 
     def __len__(self) -> int:
         return len(self.sequences)
@@ -92,6 +98,20 @@ class DNA_Dataset(Dataset):
         # Convert labels to zero-based class indices.
         return [int(label) - 1 for label in labels]
 
+    def _reverse_complement(self, sequence: str) -> str:
+        """Return the reverse complement of a DNA sequence."""
+        try:
+            return "".join(self.complement[base] for base in reversed(sequence))
+        except KeyError as err:
+            raise ValueError(f"Invalid nucleotide '{err.args[0]}' in sequence.") from err
+
+    def _append_reverse_complements(self) -> None:
+        """Augment dataset with reverse complements for every sequence."""
+        rc_sequences = [self._reverse_complement(seq) for seq in self.sequences]
+        original_labels = list(self.labels)
+        self.sequences.extend(rc_sequences)
+        self.labels.extend(original_labels)
+
     def _encode_sequence(self, sequence: str) -> torch.Tensor:
         """Convert a DNA sequence into indices or one-hot encoded tensor."""
         try:
@@ -107,4 +127,3 @@ class DNA_Dataset(Dataset):
 
         one_hot_encoded = F.one_hot(indices, num_classes=len(self.nucleotide_to_index)).permute(1, 0)
         return one_hot_encoded.to(dtype=torch.float32)
-

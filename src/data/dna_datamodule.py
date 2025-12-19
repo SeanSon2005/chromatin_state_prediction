@@ -22,6 +22,7 @@ class DNADataModule(LightningDataModule):
         num_workers: int = 0,
         pin_memory: bool = False,
         one_hot: bool = True,
+        include_reverse_complement: bool = True,
     ) -> None:
         """Initialize the DNADataModule.
 
@@ -33,6 +34,7 @@ class DNADataModule(LightningDataModule):
         :param num_workers: Number of workers for the dataloaders.
         :param pin_memory: Whether dataloaders should use pinned memory.
         :param one_hot: Whether to one-hot encode sequences.
+        :param include_reverse_complement: Whether to append reverse complements as extra samples.
         """
         super().__init__()
         self.save_hyperparameters(logger=False)
@@ -75,6 +77,7 @@ class DNADataModule(LightningDataModule):
                 sequences_file=self._sequence_path,
                 labels_file=self._labels_path,
                 one_hot=self.hparams.one_hot,
+                include_reverse_complement=self.hparams.include_reverse_complement,
             )
 
             split_lengths = self._compute_split_lengths(len(dataset))

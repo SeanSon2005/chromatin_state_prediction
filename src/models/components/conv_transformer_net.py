@@ -6,7 +6,7 @@ from torch import nn
 
 
 def apply_rotary_pos_emb(q: torch.Tensor, k: torch.Tensor, theta: float) -> Tuple[torch.Tensor, torch.Tensor]:
-    """Apply RoPE to query and key tensors shaped (batch, heads, seq, dim)."""
+    """Apply RoPE to Q & K tensors (batch, heads, seq, dim)"""
     head_dim = q.shape[-1]
     if head_dim % 2 != 0:
         raise ValueError("RoPE requires an even head dimension.")
@@ -75,7 +75,7 @@ class TransformerBlock(nn.Module):
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         bsz, seq_len, _ = x.shape
 
-        # Self-attention with optional RoPE.
+        # Self-attention with optional RoPE
         norm_x = self.attn_norm(x)
         q = self.q_proj(norm_x).view(bsz, seq_len, self.num_heads, self.head_dim).transpose(1, 2)
         k = self.k_proj(norm_x).view(bsz, seq_len, self.num_heads, self.head_dim).transpose(1, 2)
@@ -90,7 +90,7 @@ class TransformerBlock(nn.Module):
         attn_out = attn_out.transpose(1, 2).contiguous().view(bsz, seq_len, self.d_model)
         x = x + self.dropout(self.out_proj(attn_out))
 
-        # Feed-forward.
+        # Feed-forward
         ff_out = self.ff(self.ff_norm(x))
         x = x + self.dropout(ff_out)
         return x
