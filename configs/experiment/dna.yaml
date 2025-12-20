@@ -5,7 +5,7 @@
 
 defaults:
   - override /data: dna
-  - override /model: dna_LSTM
+  - override /model: dna_MultiCNNs
   - override /callbacks: default
   - override /trainer: default
 

@@ -43,8 +43,11 @@ log = RankedLogger(__name__, rank_zero_only=True)
 # This registers ConvBiLSTMNet as a trusted class for safe deserialization.
 if add_safe_globals is not None:
     from src.models.components.conv_biLSTM_net import ConvBiLSTMNet
+    from src.models.components.multi_cnn_bilstm_net import (
+        MultiConvBiLSTMNet,
+    )
 
-    add_safe_globals([ConvBiLSTMNet])
+    add_safe_globals([ConvBiLSTMNet, MultiConvBiLSTMNet])
 
 
 @task_wrapper
@@ -102,8 +105,13 @@ def train(cfg: DictConfig) -> Tuple[Dict[str, Any], Dict[str, Any]]:
         if ckpt_path == "":
             log.warning("Best ckpt not found! Using current weights for testing...")
             ckpt_path = None
+        tested_ckpt = ckpt_path
+        if tested_ckpt:
+            # Explicitly load full checkpoint to avoid torch.load(weights_only=True) safe-unpickling issues.
+            model = model.__class__.load_from_checkpoint(tested_ckpt, weights_only=False)
+            ckpt_path = None  # model already loaded
         trainer.test(model=model, datamodule=datamodule, ckpt_path=ckpt_path)
-        log.info(f"Best ckpt path: {ckpt_path}")
+        log.info(f"Best ckpt path: {tested_ckpt}")
 
     test_metrics = trainer.callback_metrics
 

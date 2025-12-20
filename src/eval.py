@@ -39,8 +39,9 @@ log = RankedLogger(__name__, rank_zero_only=True)
 # This registers ConvBiLSTMNet as a trusted class for safe deserialization.
 if add_safe_globals is not None:
     from src.models.components.conv_biLSTM_net import ConvBiLSTMNet
+    from src.models.components.multi_cnn_bilstm_net import MultiConvBiLSTMNet
 
-    add_safe_globals([ConvBiLSTMNet])
+    add_safe_globals([ConvBiLSTMNet, MultiConvBiLSTMNet])
 
 
 @task_wrapper
@@ -80,7 +81,8 @@ def evaluate(cfg: DictConfig) -> Tuple[Dict[str, Any], Dict[str, Any]]:
         log_hyperparameters(object_dict)
 
     log.info("Starting testing!")
-    trainer.test(model=model, datamodule=datamodule, ckpt_path=cfg.ckpt_path)
+    model = model.__class__.load_from_checkpoint(cfg.ckpt_path, weights_only=False)
+    trainer.test(model=model, datamodule=datamodule, ckpt_path=None)
 
     # for predictions use trainer.predict(...)
     # predictions = trainer.predict(model=model, dataloaders=dataloaders, ckpt_path=cfg.ckpt_path)

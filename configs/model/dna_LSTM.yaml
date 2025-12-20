@@ -27,7 +27,7 @@ net:
   hidden_size: 192
   num_layers: 2
   lstm_dropout: 0.3
-  pooling: mean
+  pooling: mean 
   num_classes: 18
 
 
