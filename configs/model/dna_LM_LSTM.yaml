@@ -1,0 +1,37 @@
+_target_: src.models.dna_module.DNALitModule
+
+optimizer:
+  _target_: torch.optim.AdamW
+  _partial_: true
+  lr: 1e-4
+  weight_decay: 1e-2
+
+scheduler:
+  target_class: src.models.components.lr_schedulers.WarmupCosineLR
+  warmup_ratio: 0.1
+  eta_min: 1e-6
+  interval: step
+  frequency: 1
+  monitor: null
+  requires_total_steps: true
+
+net:
+  _target_: src.models.components.dna_lm_lstm.DNALMBiLSTM
+  tokenizer_json: data/dnabpe_tokenizer.json
+  lm_checkpoint_path: logs/train/runs/2025-12-21_09-01-26/checkpoints/epoch_192_valloss.ckpt
+  d_model: 256
+  n_layers: 12
+  n_heads: 8
+  intermediate_size: 1024
+  dropout: 0.1
+  attn_dropout: 0.05
+  max_position_embeddings: 256
+  tie_word_embeddings: true
+  lstm_hidden_size: 128
+  lstm_num_layers: 2
+  lstm_dropout: 0.2
+  classifier_dropout: 0.1
+  num_classes: 18
+
+compile: false
+log_confusion_matrix: false

@@ -1,0 +1,32 @@
+_target_: src.models.dna_lm_module.DNALMLitModule
+
+optimizer:
+  _target_: torch.optim.AdamW
+  _partial_: true
+  lr: 1e-4
+  weight_decay: 1e-2
+
+scheduler:
+  target_class: src.models.components.lr_schedulers.WarmupCosineLR
+  warmup_ratio: 0.1
+  eta_min: 1e-6
+  interval: step
+  frequency: 1
+  monitor: null
+  requires_total_steps: true
+
+net:
+  _target_: src.models.components.dna_transfomer.DNABert2LanguageModel
+  tokenizer:
+    _target_: src.models.components.dna_transfomer.DNABertBPETokenizer
+    tokenizer_json: data/dnabpe_tokenizer.json
+  d_model: 256
+  n_layers: 12
+  n_heads: 8
+  intermediate_size: 1024
+  dropout: 0.1
+  attn_dropout: 0.05
+  max_position_embeddings: 256
+  tie_word_embeddings: true
+
+compile: false

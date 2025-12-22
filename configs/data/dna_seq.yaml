@@ -1,0 +1,11 @@
+_target_: src.data.dna_seq_datamodule.DNASeqDataModule
+data_dir: ${paths.data_dir}
+train_sequences_file: trainsequences.csv
+test_sequences_file: testsequences.csv
+train_val_test_split: [0.95, 0.05, 0.0]
+batch_size: 128
+num_workers: 4
+pin_memory: False
+include_reverse_complement: True
+mask_probability: 0.2
+tokenizer: ${model.net.tokenizer}

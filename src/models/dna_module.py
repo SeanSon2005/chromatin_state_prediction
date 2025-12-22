@@ -1,4 +1,4 @@
-from typing import Any, Dict, Tuple
+from typing import Any, Dict, List, Tuple
 
 import hydra
 import torch
@@ -16,12 +16,14 @@ class DNALitModule(LightningModule):
         optimizer: torch.optim.Optimizer,
         scheduler: Dict[str, Any] | None,
         compile: bool,
+        log_confusion_matrix: bool = False,
     ) -> None:
         super().__init__()
         self.save_hyperparameters(logger=False)
 
         self.net = net
         self.criterion = torch.nn.CrossEntropyLoss()
+        self.log_confusion_matrix = log_confusion_matrix
 
         num_classes = 18
         self.train_acc = Accuracy(task="multiclass", num_classes=num_classes)
@@ -33,6 +35,10 @@ class DNALitModule(LightningModule):
         self.test_loss = MeanMetric()
 
         self.val_acc_best = MaxMetric()
+        self._val_preds: List[int] = []
+        self._val_targets: List[int] = []
+        self._test_preds: List[int] = []
+        self._test_targets: List[int] = []
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         return self.net(x)
@@ -41,6 +47,10 @@ class DNALitModule(LightningModule):
         self.val_loss.reset()
         self.val_acc.reset()
         self.val_acc_best.reset()
+        self._val_preds.clear()
+        self._val_targets.clear()
+        self._test_preds.clear()
+        self._test_targets.clear()
 
     def model_step(
         self, batch: Tuple[torch.Tensor, torch.Tensor]
@@ -67,11 +77,18 @@ class DNALitModule(LightningModule):
         self.val_acc(preds, targets)
         self.log("val/loss", self.val_loss, on_step=False, on_epoch=True, prog_bar=True)
         self.log("val/acc", self.val_acc, on_step=False, on_epoch=True, prog_bar=True)
+        if self.log_confusion_matrix:
+            self._val_preds.extend(preds.detach().cpu().tolist())
+            self._val_targets.extend(targets.detach().cpu().tolist())
 
     def on_validation_epoch_end(self) -> None:
         acc = self.val_acc.compute()
         self.val_acc_best(acc)
         self.log("val/acc_best", self.val_acc_best.compute(), sync_dist=True, prog_bar=True)
+        if self.log_confusion_matrix and self._val_preds:
+            self._log_confusion_matrix(self._val_preds, self._val_targets, split="val")
+            self._val_preds.clear()
+            self._val_targets.clear()
 
     def test_step(self, batch: Tuple[torch.Tensor, torch.Tensor], batch_idx: int) -> None:
         loss, preds, targets = self.model_step(batch)
@@ -79,6 +96,15 @@ class DNALitModule(LightningModule):
         self.test_acc(preds, targets)
         self.log("test/loss", self.test_loss, on_step=False, on_epoch=True, prog_bar=True)
         self.log("test/acc", self.test_acc, on_step=False, on_epoch=True, prog_bar=True)
+        if self.log_confusion_matrix:
+            self._test_preds.extend(preds.detach().cpu().tolist())
+            self._test_targets.extend(targets.detach().cpu().tolist())
+
+    def on_test_epoch_end(self) -> None:
+        if self.log_confusion_matrix and self._test_preds:
+            self._log_confusion_matrix(self._test_preds, self._test_targets, split="test")
+            self._test_preds.clear()
+            self._test_targets.clear()
 
     def setup(self, stage: str) -> None:
         if self.hparams.compile and stage == "fit":
@@ -131,6 +157,28 @@ class DNALitModule(LightningModule):
             "monitor": monitor,
         }
         return {"optimizer": optimizer, "lr_scheduler": lr_dict}
+
+    def _log_confusion_matrix(self, preds: List[int], targets: List[int], split: str) -> None:
+        try:
+            import wandb  # type: ignore
+        except ImportError:
+            return
+
+        if not hasattr(self.logger, "experiment"):
+            return
+
+        labels = [str(i) for i in range(18)]
+        cm_plot = wandb.plot.confusion_matrix(
+            y_true=targets,
+            preds=preds,
+            class_names=labels,
+        )
+        # Use global_step to keep steps monotonically increasing for W&B.
+        self.logger.experiment.log(
+            {f"{split}/confusion_matrix": cm_plot},
+            step=int(self.global_step),
+            commit=False,
+        )
 
 
 if __name__ == "__main__":

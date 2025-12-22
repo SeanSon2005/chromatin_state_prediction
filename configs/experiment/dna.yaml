@@ -18,8 +18,18 @@ seed: 12345
 
 trainer:
   min_epochs: 8
-  max_epochs: 8
+  max_epochs: 20
   gradient_clip_val: 0.5
+
+callbacks:
+  model_checkpoint:
+    monitor: "val/loss"
+    mode: "min"
+    filename: "epoch_{epoch:03d}_valloss"
+  early_stopping:
+    monitor: "val/loss"
+    mode: "min"
+    patience: 4
 
 model:
   optimizer:

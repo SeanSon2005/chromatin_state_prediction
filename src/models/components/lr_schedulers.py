@@ -43,3 +43,14 @@ class WarmupCosineLR(_LRScheduler):
         return [
             self.eta_min + (base_lr - self.eta_min) * cosine_factor for base_lr in self.base_lrs
         ]
+
+    def step(self, epoch: Optional[int] = None) -> None:
+        # Custom step avoids PyTorch warning about calling scheduler.step before optimizer.step.
+        if epoch is None:
+            self.last_epoch += 1
+        else:
+            self.last_epoch = epoch
+        lr_list = self.get_lr()
+        self._last_lr = lr_list
+        for param_group, lr in zip(self.optimizer.param_groups, lr_list):
+            param_group["lr"] = lr
