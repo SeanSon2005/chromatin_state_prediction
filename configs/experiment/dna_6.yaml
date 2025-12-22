@@ -1,0 +1,49 @@
+# @package _global_
+
+# to execute this experiment run:
+# python train.py experiment=example
+
+defaults:
+  - override /data: dna_6
+  - override /model: dna_MultiCNNs
+  - override /callbacks: default
+  - override /trainer: default
+
+# all parameters below will be merged with parameters from default configurations set above
+# this allows you to overwrite only specified parameters
+
+tags: ["dna", "experiment", "6 classes"]
+
+seed: 12345
+
+trainer:
+  min_epochs: 8
+  max_epochs: 20
+  gradient_clip_val: 0.5
+
+callbacks:
+  model_checkpoint:
+    monitor: "val/loss"
+    mode: "min"
+    filename: "epoch_{epoch:03d}_valloss"
+  early_stopping:
+    monitor: "val/loss"
+    mode: "min"
+    patience: 4
+
+model:
+  optimizer:
+    lr: 1e-3
+    weight_decay: 1e-2
+  net:
+    num_classes: 6
+  num_classes: 6
+  log_confusion_matrix: true
+
+data:
+  batch_size: 256
+
+logger:
+  wandb:
+    tags: ${tags}
+    group: "dna_6_class"

@@ -6,7 +6,6 @@ from lightning import LightningModule
 from torchmetrics import MaxMetric, MeanMetric
 from torchmetrics.classification.accuracy import Accuracy
 
-
 class DNALitModule(LightningModule):
     """LightningModule for DNA sequence classification."""
 
@@ -17,6 +16,7 @@ class DNALitModule(LightningModule):
         scheduler: Dict[str, Any] | None,
         compile: bool,
         log_confusion_matrix: bool = False,
+        num_classes: int = 18,
     ) -> None:
         super().__init__()
         self.save_hyperparameters(logger=False)
@@ -24,11 +24,11 @@ class DNALitModule(LightningModule):
         self.net = net
         self.criterion = torch.nn.CrossEntropyLoss()
         self.log_confusion_matrix = log_confusion_matrix
+        self.num_classes = num_classes
 
-        num_classes = 18
-        self.train_acc = Accuracy(task="multiclass", num_classes=num_classes)
-        self.val_acc = Accuracy(task="multiclass", num_classes=num_classes)
-        self.test_acc = Accuracy(task="multiclass", num_classes=num_classes)
+        self.train_acc = Accuracy(task="multiclass", num_classes=self.num_classes)
+        self.val_acc = Accuracy(task="multiclass", num_classes=self.num_classes)
+        self.test_acc = Accuracy(task="multiclass", num_classes=self.num_classes)
 
         self.train_loss = MeanMetric()
         self.val_loss = MeanMetric()
@@ -157,28 +157,24 @@ class DNALitModule(LightningModule):
             "monitor": monitor,
         }
         return {"optimizer": optimizer, "lr_scheduler": lr_dict}
-
     def _log_confusion_matrix(self, preds: List[int], targets: List[int], split: str) -> None:
         try:
-            import wandb  # type: ignore
+            import wandb
         except ImportError:
             return
 
         if not hasattr(self.logger, "experiment"):
             return
 
-        labels = [str(i) for i in range(18)]
+        labels = [str(i) for i in range(self.num_classes)]
         cm_plot = wandb.plot.confusion_matrix(
             y_true=targets,
             preds=preds,
             class_names=labels,
-        )
-        # Use global_step to keep steps monotonically increasing for W&B.
-        self.logger.experiment.log(
-            {f"{split}/confusion_matrix": cm_plot},
-            step=int(self.global_step),
-            commit=False,
-        )
+        )     
+        step = int(self.global_step)
+        self.logger.experiment.log({f"{split}/confusion_matrix": cm_plot}, step=step)
+
 
 
 if __name__ == "__main__":

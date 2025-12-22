@@ -7,7 +7,7 @@ import torch
 from torch.utils.data import Dataset
 
 from src.models.components.dna_transfomer import DNABertBPETokenizer
-from src.models.components.bpe_tokenizer import reverse_complement
+from src.utils.bpe_tokenizer import reverse_complement
 
 
 class DNASeqDataset(Dataset):
