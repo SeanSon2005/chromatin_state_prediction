@@ -22,6 +22,6 @@ pre-commit      # hooks for applying linters on commit
 rich            # beautiful text formatting in terminal
 pytest          # tests
 pandas
-tokenizers>=0.14.0
+tokenizers>=0.22.2
 tqdm>=4.66.0
 # sh            # for running bash commands in some tests (linux/macos only)
